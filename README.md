@@ -15,9 +15,10 @@ Sorteio de amigo oculto (ou amigo secreto) grátis, sem cadastro e sem servidor.
 ## Funcionalidades
 
 - Restrições de quem não pode tirar quem, num sentido só ou nos dois
+- **Círculo único** (ligado por padrão): todo mundo numa corrente só, ideal para a revelação em que quem recebe o presente entrega o próximo. Desligado, o sorteio pode formar vários círculos menores, sempre sem deixar ninguém de fora.
 - Vários sorteios salvos ao mesmo tempo (família, trabalho, amigos...)
 - Controle de quem já recebeu o link e de quem já viu o resultado
-- Conferência do sorteio sem revelar os pares, e opção de ver todos os pares depois de uma confirmação
+- Conferência do sorteio sem revelar os pares (todo mundo dá e recebe uma vez, restrições respeitadas, quantos círculos foram formados), e opção de ver todos os pares na ordem da corrente depois de uma confirmação
 - Valor do presente com mínimo e máximo, em reais (R$) ou dólares canadenses (CA$)
 - Tema opcional (ex.: livros, algo feito à mão)
 - Valor, tema, data e local mostrados junto com o resultado

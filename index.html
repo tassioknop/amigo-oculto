@@ -163,6 +163,7 @@
       border-radius: 999px;
     }
 
+    .count:empty { display: none; }
     .muted { color: var(--muted); }
     .small { font-size: 0.88rem; }
 
@@ -217,6 +218,10 @@
     .row > select { flex: 1 1 130px; width: auto; }
     .row.end { justify-content: flex-end; margin-top: 8px; }
     .check { flex-direction: row; align-items: center; gap: 6px; font-size: 0.9rem; }
+    .check.option { align-items: flex-start; gap: 10px; color: var(--text); font-size: 1rem; cursor: pointer; }
+    .check.option input { width: 20px; height: 20px; margin-top: 2px; flex: 0 0 auto; accent-color: var(--red); }
+    .option-help { display: block; margin-top: 2px; }
+    .circle-header { background: none !important; padding: 8px 0 0 !important; color: var(--gold); font-weight: 600; }
 
     /* ---------- Botões ---------- */
     .btn {
@@ -604,6 +609,20 @@
           <ul id="rule-list" class="rule-list"></ul>
         </div>
 
+        <div class="card">
+          <h2><span class="step">4</span> Formato</h2>
+          <label class="check option">
+            <input id="single-circle" type="checkbox">
+            <span>
+              <strong>Círculo único</strong>
+              <span class="muted small option-help">
+                Todo mundo numa corrente só, passando por todas as pessoas antes de voltar ao início.
+                Ideal para a revelação em que quem recebe o presente entrega o próximo.
+              </span>
+            </span>
+          </label>
+        </div>
+
         <button id="draw-button" class="btn gold big" type="button">🎲 Sortear!</button>
       </fieldset>
 
@@ -746,6 +765,7 @@
         budgetMax: "",
         when: "",
         theme: "",
+        singleCircle: true,
         people: [],
         rules: [],
         draw: null,
@@ -754,7 +774,8 @@
 
     // Garante que sorteios salvos por versões antigas tenham todos os campos novos.
     function withDefaults(group) {
-      return { ...newGroup(), ...group };
+      // Sorteios antigos foram feitos sem círculo único: não dá para mudar isso depois.
+      return { ...newGroup(), singleCircle: false, ...group };
     }
 
     function loadStore() {
@@ -912,6 +933,66 @@
       return assign(0) ? pairs : null;
     }
 
+    // ---------- Círculo único ----------
+    // Uma ordem das pessoas vira uma corrente: cada uma tira a seguinte e a última tira a primeira.
+
+    function circleToPairs(order) {
+      return Object.fromEntries(order.map((giver, i) => [giver, order[(i + 1) % order.length]]));
+    }
+
+    function drawCircle(ids) {
+      // 1) Embaralha a ordem até achar uma corrente válida (todas as correntes têm a mesma chance).
+      for (let attempt = 0; attempt < 5000; attempt++) {
+        const order = shuffle(ids);
+        const valid = order.every((giver, i) => !isForbidden(giver, order[(i + 1) % order.length]));
+        if (valid) return circleToPairs(order);
+      }
+      // 2) Com muitas restrições: monta a corrente passo a passo, voltando atrás quando trava.
+      return searchCircle(ids);
+    }
+
+    function searchCircle(ids) {
+      const [start, ...others] = shuffle(ids);
+      const path = [start];
+      const used = new Set([start]);
+      let steps = 0;
+
+      function extend() {
+        const current = path[path.length - 1];
+        if (path.length === ids.length) return !isForbidden(current, start); // fecha o círculo
+        if (++steps > 200000) return false;
+        for (const next of shuffle(others)) {
+          if (used.has(next) || isForbidden(current, next)) continue;
+          used.add(next);
+          path.push(next);
+          if (extend()) return true;
+          used.delete(next);
+          path.pop();
+        }
+        return false;
+      }
+
+      return extend() ? circleToPairs(path) : null;
+    }
+
+    // Separa o sorteio em círculos: [[Ana, Bruno, Carla], [Diego, Eva]] (pela ordem de quem dá).
+    function findCircles(pairs) {
+      const circles = [];
+      const visited = new Set();
+      for (const person of state.people) {
+        if (visited.has(person.id)) continue;
+        const circle = [];
+        let current = person.id;
+        while (current && !visited.has(current)) {
+          visited.add(current);
+          circle.push(current);
+          current = pairs[current];
+        }
+        circles.push(circle);
+      }
+      return circles;
+    }
+
     function runDraw() {
       if (state.people.length < 3) {
         toast("Adicione pelo menos 3 pessoas para sortear.", "error");
@@ -933,9 +1014,11 @@
         return;
       }
 
-      const pairs = drawPairs(ids);
+      const pairs = state.singleCircle ? drawCircle(ids) : drawPairs(ids);
       if (!pairs) {
-        toast("Não deu para fechar um sorteio com essas restrições. Tente remover alguma.", "error");
+        toast(state.singleCircle
+          ? "Não deu para formar um círculo único com essas restrições. Remova alguma ou desmarque o círculo único."
+          : "Não deu para fechar um sorteio com essas restrições. Tente remover alguma.", "error");
         return;
       }
 
@@ -1009,6 +1092,7 @@
       $("budget-max").value = state.budgetMax;
       $("when").value = state.when;
       $("theme").value = state.theme;
+      $("single-circle").checked = state.singleCircle;
 
       $("setup").disabled = locked;
       $("locked-notice").hidden = !locked;
@@ -1151,7 +1235,22 @@
           problems.push(`${personName(giver)} caiu com alguém que estava nas restrições.`);
         }
       }
+
+      // Só faz sentido contar círculos se os pares em si estão certos.
+      if (problems.length === 0 && state.singleCircle) {
+        const circles = findCircles(pairs).length;
+        if (circles > 1) problems.push(`Era para ser um círculo único, mas o sorteio formou ${circles} círculos separados.`);
+      }
       return problems;
+    }
+
+    function describeCircles() {
+      const circles = findCircles(state.draw.pairs);
+      if (circles.length === 1) {
+        return `🔄 Forma um círculo único que passa por todas as ${state.people.length} pessoas antes de voltar ao início.`;
+      }
+      const sizes = circles.map(c => c.length).join(" + ");
+      return `🔄 Forma ${circles.length} círculos separados (${sizes} pessoas). Ninguém fica de fora, mas numa revelação em corrente alguém vai precisar recomeçar a corrente.`;
     }
 
     function showDrawCheck() {
@@ -1167,6 +1266,8 @@
           el("strong", {}, "✅ Tudo certo! "),
           `${count} pessoas: cada uma dá exatamente um presente e recebe exatamente um, ninguém tirou a si mesmo`,
           rules ? rulesText : ".",
+          el("br"),
+          describeCircles(),
           el("br"),
           el("span", { class: "muted" }, "Nenhum par foi mostrado, o sorteio continua surpresa pra você.")
         );
@@ -1189,9 +1290,18 @@
       const ok = confirm("Isso mostra quem tirou quem.\n\nDepois de ver, o sorteio deixa de ser surpresa pra você. Mostrar mesmo?");
       if (!ok) return;
 
-      list.replaceChildren(...state.people.map(person =>
-        el("li", {}, el("span", {}, el("strong", {}, person.name), " tirou ", el("strong", {}, personName(state.draw.pairs[person.id]))))
-      ));
+      // Mostra na ordem da corrente: quem foi tirado aparece logo em seguida como quem tira.
+      const circles = findCircles(state.draw.pairs);
+      const items = [];
+      circles.forEach((circle, index) => {
+        if (circles.length > 1) items.push(el("li", { class: "circle-header" }, `🔄 Círculo ${index + 1}`));
+        for (const giver of circle) {
+          items.push(el("li", {}, el("span", {},
+            el("strong", {}, personName(giver)), " tirou ", el("strong", {}, personName(state.draw.pairs[giver]))
+          )));
+        }
+      });
+      list.replaceChildren(...items);
       list.hidden = false;
       $("show-pairs-button").textContent = "🙈 Esconder os pares";
     }
@@ -1501,6 +1611,11 @@
           if (key === "eventName") renderGroupSelect();
         });
       }
+
+      $("single-circle").addEventListener("change", event => {
+        state.singleCircle = event.target.checked;
+        saveState();
+      });
 
       $("group-select").addEventListener("change", event => openGroup(event.target.value));
       $("new-group-button").addEventListener("click", createGroup);
