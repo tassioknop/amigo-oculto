@@ -18,7 +18,9 @@ Sorteio de amigo oculto (ou amigo secreto) grátis, sem cadastro e sem servidor.
 - Vários sorteios salvos ao mesmo tempo (família, trabalho, amigos...)
 - Controle de quem já recebeu o link e de quem já viu o resultado
 - Conferência do sorteio sem revelar os pares, e opção de ver todos os pares depois de uma confirmação
-- Valor sugerido, data e local mostrados junto com o resultado
+- Valor do presente com mínimo e máximo, em reais (R$) ou dólares canadenses (CA$)
+- Tema opcional (ex.: livros, algo feito à mão)
+- Valor, tema, data e local mostrados junto com o resultado
 - Visual natalino com neve, pisca-pisca e confete, respeitando a opção de reduzir animações
 
 ## Privacidade

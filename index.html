@@ -182,7 +182,13 @@
     .grid .span-2 { grid-column: span 2; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
 
-    input[type="text"], select {
+    .budget-field { display: flex; flex-direction: column; gap: 4px; }
+    .field-label { font-size: 0.85rem; color: var(--muted); }
+    .budget-row { display: flex; align-items: center; gap: 8px; }
+    .budget-row select { flex: 0 1 auto; width: auto; }
+    .budget-row input { flex: 1 1 0; min-width: 0; }
+
+    input[type="text"], input[type="number"], select {
       width: 100%;
       font: inherit;
       font-size: 1rem;
@@ -192,7 +198,7 @@
       border-radius: 10px;
       padding: 10px 12px;
     }
-    input[type="text"]:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
     input::placeholder { color: rgba(253, 246, 233, 0.35); }
 
     .admin-tools { border-top: 1px dashed var(--border); margin-top: 16px; padding-top: 6px; }
@@ -549,14 +555,28 @@
         <div class="card">
           <h2><span class="step">1</span> O evento</h2>
           <div class="grid">
-            <label>Nome do sorteio
+            <label class="span-2">Nome do sorteio
               <input id="event-name" type="text" maxlength="60" placeholder="Natal da Família 2026">
             </label>
-            <label>Valor sugerido
-              <input id="budget" type="text" maxlength="30" placeholder="R$ 50">
-            </label>
-            <label class="span-2">Quando e onde
+            <div class="span-2 budget-field">
+              <span class="field-label">Valor do presente (opcional)</span>
+              <div class="budget-row">
+                <select id="currency" aria-label="Moeda">
+                  <option value="BRL" title="Real brasileiro">R$</option>
+                  <option value="CAD" title="Dólar canadense">CA$</option>
+                </select>
+                <input id="budget-min" type="number" min="0" step="any" inputmode="decimal"
+                       placeholder="Mínimo" aria-label="Valor mínimo">
+                <span class="muted">a</span>
+                <input id="budget-max" type="number" min="0" step="any" inputmode="decimal"
+                       placeholder="Máximo" aria-label="Valor máximo">
+              </div>
+            </div>
+            <label>Quando e onde
               <input id="when" type="text" maxlength="80" placeholder="24/12, na casa da vó">
+            </label>
+            <label>Tema (opcional)
+              <input id="theme" type="text" maxlength="60" placeholder="Ex.: livros, algo feito à mão">
             </label>
           </div>
         </div>
@@ -718,7 +738,23 @@
     // O navegador guarda uma lista de sorteios ("grupos"). "state" é sempre o grupo aberto agora.
 
     function newGroup() {
-      return { id: makeId(8), eventName: "", budget: "", when: "", people: [], rules: [], draw: null };
+      return {
+        id: makeId(8),
+        eventName: "",
+        currency: "BRL",
+        budgetMin: "",
+        budgetMax: "",
+        when: "",
+        theme: "",
+        people: [],
+        rules: [],
+        draw: null,
+      };
+    }
+
+    // Garante que sorteios salvos por versões antigas tenham todos os campos novos.
+    function withDefaults(group) {
+      return { ...newGroup(), ...group };
     }
 
     function loadStore() {
@@ -726,12 +762,15 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const store = JSON.parse(raw);
-          if (Array.isArray(store.groups) && store.groups.length) return store;
+          if (Array.isArray(store.groups) && store.groups.length) {
+            store.groups = store.groups.map(withDefaults);
+            return store;
+          }
         }
         // Versão antiga guardava um único sorteio: vira o primeiro grupo da lista.
         const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
         if (legacy) {
-          const group = { ...newGroup(), ...JSON.parse(legacy) };
+          const group = withDefaults(JSON.parse(legacy));
           return { activeId: group.id, groups: [group] };
         }
       } catch {
@@ -769,6 +808,7 @@
 
     function createGroup() {
       const group = newGroup();
+      group.currency = state.currency; // quem usa CAD provavelmente vai usar de novo
       store.groups.push(group);
       openGroup(group.id);
       window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? "auto" : "smooth" });
@@ -786,6 +826,42 @@
     function personName(id) {
       const person = state.people.find(p => p.id === id);
       return person ? person.name : "?";
+    }
+
+    // ---------- Valor do presente ----------
+
+    // Converte o texto digitado num número válido (ou null se estiver vazio/inválido).
+    function parseAmount(text) {
+      if (text == null || String(text).trim() === "") return null;
+      const value = Number(String(text).replace(",", "."));
+      return Number.isFinite(value) && value >= 0 ? value : null;
+    }
+
+    // Valores redondos sem centavos ("R$ 50"), quebrados com dois dígitos ("R$ 40,50").
+    function formatMoney(value, currency) {
+      const decimals = Number.isInteger(value) ? 0 : 2;
+      return new Intl.NumberFormat("pt-BR", {
+        style: "currency",
+        currency,
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      }).format(value);
+    }
+
+    // Ex.: "R$ 50 a R$ 100", "até CA$ 40", "a partir de R$ 30".
+    function formatBudget(group) {
+      const min = parseAmount(group.budgetMin);
+      const max = parseAmount(group.budgetMax);
+      const currency = group.currency || "BRL";
+
+      if (min != null && max != null) {
+        return min === max
+          ? formatMoney(min, currency)
+          : `${formatMoney(min, currency)} a ${formatMoney(max, currency)}`;
+      }
+      if (min != null) return `a partir de ${formatMoney(min, currency)}`;
+      if (max != null) return `até ${formatMoney(max, currency)}`;
+      return group.budget || ""; // sorteios salvos antes de existir mínimo e máximo
     }
 
     // =====================================================================
@@ -842,6 +918,14 @@
         return;
       }
 
+      const min = parseAmount(state.budgetMin);
+      const max = parseAmount(state.budgetMax);
+      if (min != null && max != null && min > max) {
+        toast("O valor mínimo está maior que o máximo.", "error");
+        $("budget-min").focus();
+        return;
+      }
+
       const ids = state.people.map(p => p.id);
       const stuck = state.people.find(p => ids.every(other => isForbidden(p.id, other)));
       if (stuck) {
@@ -894,7 +978,8 @@
         v: 1,
         c: state.draw.code,
         e: state.eventName,
-        b: state.budget,
+        b: formatBudget(state),
+        t: state.theme,
         w: state.when,
         g: personName(giverId),
         r: personName(state.draw.pairs[giverId]),
@@ -919,8 +1004,11 @@
       const locked = Boolean(state.draw);
 
       $("event-name").value = state.eventName;
-      $("budget").value = state.budget;
+      $("currency").value = state.currency;
+      $("budget-min").value = state.budgetMin;
+      $("budget-max").value = state.budgetMax;
       $("when").value = state.when;
+      $("theme").value = state.theme;
 
       $("setup").disabled = locked;
       $("locked-notice").hidden = !locked;
@@ -1215,8 +1303,9 @@
         el("h2", {}, `${person.name}, abra seu presente!`),
         createGiftReveal({
           receiver: personName(state.draw.pairs[person.id]),
-          budget: state.budget,
+          budget: formatBudget(state),
           when: state.when,
+          theme: state.theme,
           code: state.draw.code,
           onOpen: () => {
             state.draw.seen[person.id] = true;
@@ -1237,9 +1326,10 @@
     // O presente que abre (usado no link e no "passar o celular")
     // =====================================================================
 
-    function createGiftReveal({ receiver, budget, when, code, onOpen }) {
+    function createGiftReveal({ receiver, budget, when, theme, code, onOpen }) {
       const details = el("div", { class: "detail-chips" },
         budget && el("span", {}, `💰 ${budget}`),
+        theme && el("span", {}, `🎨 Tema: ${theme}`),
         when && el("span", {}, `📅 ${when}`)
       );
       const result = el("div", { class: "reveal-result", hidden: true },
@@ -1305,7 +1395,7 @@
           el("p", { class: "eyebrow" }, `🎄 ${data.e || "Amigo Oculto"}`),
           el("h1", {}, `Olá, ${data.g}!`),
           el("p", { class: "muted" }, "Seu amigo oculto está dentro do presente. Antes de abrir, confira se ninguém está espiando 👀"),
-          createGiftReveal({ receiver: data.r, budget: data.b, when: data.w, code: data.c }),
+          createGiftReveal({ receiver: data.r, budget: data.b, when: data.w, theme: data.t, code: data.c }),
           el("div", { class: "notice secret-link" },
             el("strong", {}, "🔒 Este link é secreto e só seu."),
             " Quem abrir vê o seu resultado, então não repasse, não encaminhe e não poste em grupo."
@@ -1396,7 +1486,14 @@
     // =====================================================================
 
     function bindOrganizerEvents() {
-      for (const [inputId, key] of [["event-name", "eventName"], ["budget", "budget"], ["when", "when"]]) {
+      for (const [inputId, key] of [
+        ["event-name", "eventName"],
+        ["currency", "currency"],
+        ["budget-min", "budgetMin"],
+        ["budget-max", "budgetMax"],
+        ["when", "when"],
+        ["theme", "theme"],
+      ]) {
         $(inputId).addEventListener("input", event => {
           state[key] = event.target.value;
           saveState();
