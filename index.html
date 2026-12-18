@@ -203,6 +203,7 @@
 
     .group-bar { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 6px; }
     .storage-hint { margin: 0 0 16px; }
+    .secret-link { margin: 16px 0 0; text-align: left; }
     .group-select { flex: 1; min-width: 0; }
 
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -1304,7 +1305,11 @@
           el("p", { class: "eyebrow" }, `🎄 ${data.e || "Amigo Oculto"}`),
           el("h1", {}, `Olá, ${data.g}!`),
           el("p", { class: "muted" }, "Seu amigo oculto está dentro do presente. Antes de abrir, confira se ninguém está espiando 👀"),
-          createGiftReveal({ receiver: data.r, budget: data.b, when: data.w, code: data.c })
+          createGiftReveal({ receiver: data.r, budget: data.b, when: data.w, code: data.c }),
+          el("div", { class: "notice secret-link" },
+            el("strong", {}, "🔒 Este link é secreto e só seu."),
+            " Quem abrir vê o seu resultado, então não repasse, não encaminhe e não poste em grupo."
+          )
         ),
         el("p", { class: "footnote" }, `Não é ${data.g}? Feche esta página sem abrir o presente.`),
         homeLink
