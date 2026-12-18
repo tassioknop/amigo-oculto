@@ -1228,7 +1228,8 @@
           el("div", { class: "actions" },
             el("a", {
               class: "btn small whatsapp",
-              href: "https://wa.me/?text=" + encodeURIComponent(message),
+              // Não usar wa.me: o redirecionamento dele troca emojis por "�".
+              href: "https://api.whatsapp.com/send?text=" + encodeURIComponent(message),
               target: "_blank",
               rel: "noopener noreferrer",
               onclick: markSent,
