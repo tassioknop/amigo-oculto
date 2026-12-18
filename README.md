@@ -1,6 +1,6 @@
 # 🎁 Amigo Oculto
 
-Sorteio de amigo oculto (ou amigo secreto) grátis, sem cadastro e sem servidor. Tudo roda no navegador de quem organiza: nenhum nome sai do aparelho.
+Sorteio de amigo oculto (ou amigo secreto) grátis, sem cadastro e sem servidor. O sorteio roda no navegador de quem organiza e nada fica guardado em servidor.
 
 **Use agora:** https://tassioknop.github.io/amigo-oculto/
 
@@ -18,7 +18,10 @@ Sorteio de amigo oculto (ou amigo secreto) grátis, sem cadastro e sem servidor.
 - **Círculo único** (ligado por padrão): todo mundo numa corrente só, ideal para a revelação em que quem recebe o presente entrega o próximo. Desligado, o sorteio pode formar vários círculos menores, sempre sem deixar ninguém de fora.
 - Vários sorteios salvos ao mesmo tempo (família, trabalho, amigos...)
 - Controle de quem já recebeu o link e de quem já viu o resultado
-- Conferência do sorteio sem revelar os pares (todo mundo dá e recebe uma vez, restrições respeitadas, quantos círculos foram formados), e opção de ver todos os pares na ordem da corrente depois de uma confirmação
+- Conferência do sorteio sem revelar os pares (todo mundo dá e recebe uma vez, restrições respeitadas e, com círculo único, que a corrente passa por todos), e opção de ver todos os pares na ordem da corrente depois de uma confirmação
+- Baixar os resultados num arquivo CSV (abre no Google Sheets, no Excel ou no celular) para conferir na hora da troca, também depois de uma confirmação
+- Botão para indicar o site a amigos, que manda só o endereço do site e nunca um link de resultado
+- Se as restrições tornarem o sorteio impossível, o site avisa na hora em vez de travar
 - Valor do presente com mínimo e máximo, em reais (R$) ou dólares canadenses (CA$)
 - Tema opcional (ex.: livros, algo feito à mão)
 - Valor, tema, data e local mostrados junto com o resultado
@@ -29,12 +32,16 @@ Sorteio de amigo oculto (ou amigo secreto) grátis, sem cadastro e sem servidor.
 - **Não existe servidor nem banco de dados.** O site é um único arquivo HTML estático.
 - **O resultado vai dentro do próprio link**, depois do `#`. O navegador nunca envia essa parte para o servidor que hospeda a página, então nem o GitHub fica sabendo quem tirou quem.
 - **O sorteio fica salvo só no navegador de quem organiza** (`localStorage`), para dar para reenviar o link de quem perder. Se os dados do navegador forem apagados, os links já enviados continuam funcionando, mas não dá mais para reenviá-los.
-- A página bloqueia por Content Security Policy qualquer script externo e qualquer requisição de rede.
+- A página bloqueia, por Content Security Policy, scripts e recursos de outros sites e requisições de rede feitas pelo código. Todo texto digitado (ou vindo de um link) é exibido como texto, nunca como HTML.
 - Sem anúncios, sem analytics, sem cookies.
+- **O botão do WhatsApp** passa a mensagem (com o link) para o WhatsApp, como qualquer mensagem enviada por lá. Os botões "Copiar" e "Compartilhar" não passam por nenhum site.
+- **O arquivo de resultados** baixado fica no seu aparelho e mostra todos os pares: guarde com cuidado.
 
 ### O que o site não promete
 
 O link **não é criptografado**: quem tiver o link consegue ver o resultado, e é justamente assim que ele funciona. O sigilo depende de cada link ir só para a pessoa certa. Tecnicamente, quem organiza pode abrir os links dos outros. Sem um servidor, não tem como impedir isso.
+
+O `localStorage` é compartilhado por todos os sites do mesmo endereço de origem. Se você publicar uma cópia em `seu-usuario.github.io/...`, outros sites que você publicar no mesmo `seu-usuario.github.io` conseguem ler os sorteios salvos. Para isolar, use um domínio ou subdomínio só para este site.
 
 ## Rodar localmente
 

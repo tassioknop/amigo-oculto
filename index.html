@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!--
-    Content Security Policy: a página não pode carregar nada de fora nem fazer
-    requisições de rede. Mesmo que alguém injete código, não tem para onde mandar os dados.
+    Content Security Policy: a página não carrega scripts, estilos ou imagens de outros sites
+    e o código não consegue fazer requisições de rede (fetch etc.). Isso não impede navegação,
+    então a proteção principal continua sendo nunca inserir texto digitado como HTML.
   -->
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
@@ -39,6 +40,7 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
       line-height: 1.5;
+      overflow-wrap: anywhere; /* nomes enormes sem espaço quebram em vez de estourar a tela */
       background: radial-gradient(ellipse at top, #1b4332 0%, #0b2419 55%, #05100b 100%) fixed;
     }
 
@@ -265,6 +267,7 @@
     /* ---------- Listas ---------- */
     .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 14px 0 0; }
     .chip {
+      max-width: 100%;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -362,8 +365,8 @@
     .site-footer { text-align: center; color: var(--muted); font-size: 0.82rem; margin-top: 24px; }
 
     /* ---------- Revelação: o presente ---------- */
-    .eyebrow { margin: 0; color: var(--gold); font-weight: 600; letter-spacing: 0.02em; }
-    .reveal-card h1 { font-family: var(--serif); font-size: clamp(1.9rem, 7vw, 2.6rem); margin: 4px 0 6px; }
+    .eyebrow { overflow-wrap: anywhere; margin: 0; color: var(--gold); font-weight: 600; letter-spacing: 0.02em; }
+    .reveal-card h1 { overflow-wrap: anywhere; font-family: var(--serif); font-size: clamp(1.9rem, 7vw, 2.6rem); margin: 4px 0 6px; }
     .gift-reveal { display: flex; flex-direction: column; align-items: center; }
 
     .gift {
@@ -452,7 +455,7 @@
     .secret { margin: 6px 0 0; }
     .draw-tag { color: var(--muted); font-size: 0.78rem; margin-top: 10px; }
     .footnote { text-align: center; color: var(--muted); font-size: 0.85rem; }
-    .center-link { display: flex; justify-content: center; margin-top: 8px; }
+    .site-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 
     /* ---------- Modal ("passar o celular") ---------- */
     .modal {
@@ -476,7 +479,7 @@
       padding: 24px 20px;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
     }
-    .modal-card h2 { justify-content: center; }
+    .modal-card h2 { justify-content: center; overflow-wrap: anywhere; }
     .modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 
     /* ---------- Toast e confete ---------- */
@@ -530,7 +533,7 @@
     <section id="organizer-view" hidden>
       <header class="hero">
         <h1>🎁 Amigo Oculto</h1>
-        <p class="tagline">Sorteio grátis e sem cadastro. Tudo acontece no seu navegador: nenhum nome sai do seu aparelho.</p>
+        <p class="tagline">Sorteio grátis e sem cadastro. O sorteio acontece no seu navegador e nada fica guardado em servidor.</p>
       </header>
 
       <div id="file-warning" class="notice" hidden>
@@ -636,7 +639,8 @@
         </div>
 
         <div id="tab-links">
-          <p class="muted small">Mande cada link só para a pessoa certa, numa conversa individual.</p>
+          <p class="muted small">Mande cada link só para a pessoa certa, numa conversa individual.
+            O botão do WhatsApp passa a mensagem para o WhatsApp, como qualquer mensagem enviada por lá.</p>
           <ul id="link-list" class="result-list"></ul>
         </div>
 
@@ -656,6 +660,7 @@
           <div class="row">
             <button id="check-button" class="btn ghost small" type="button">🔍 Conferir sorteio</button>
             <button id="show-pairs-button" class="btn ghost small" type="button">👀 Mostrar todos os pares</button>
+            <button id="download-button" class="btn ghost small" type="button">⬇️ Baixar resultados</button>
           </div>
           <div id="check-result" class="check-result" hidden></div>
           <ul id="pairs-list" class="rule-list" hidden></ul>
@@ -666,7 +671,12 @@
         </div>
       </section>
 
-      <footer class="site-footer">Feito com 🎄 · sem cadastro, sem anúncios, sem servidor</footer>
+      <footer class="site-footer">
+        <div class="site-links">
+          <button id="share-site-button" class="btn ghost small" type="button">📤 Indicar o site para amigos</button>
+        </div>
+        Feito com 🎄 · sem cadastro, sem anúncios, sem servidor
+      </footer>
     </section>
 
     <!-- ================= Tela de quem recebeu um link ================= -->
@@ -738,15 +748,17 @@
       box.className = type === "error" ? "toast error" : "toast";
       box.hidden = false;
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { box.hidden = true; }, 3200);
+      toastTimer = setTimeout(() => { box.hidden = true; }, type === "error" ? 6000 : 3200);
     }
 
     async function copyText(text) {
       try {
         await navigator.clipboard.writeText(text);
         toast("Copiado! Agora é só colar na conversa 📋");
+        return true;
       } catch {
-        window.prompt("Copie o texto abaixo:", text);
+        // Sem acesso à área de transferência: mostra o texto para copiar à mão (null = cancelou).
+        return window.prompt("Copie o texto abaixo:", text) !== null;
       }
     }
 
@@ -774,8 +786,18 @@
 
     // Garante que sorteios salvos por versões antigas tenham todos os campos novos.
     function withDefaults(group) {
-      // Sorteios antigos foram feitos sem círculo único: não dá para mudar isso depois.
-      return { ...newGroup(), singleCircle: false, ...group };
+      // Sorteios antigos já feitos não usaram círculo único; rascunhos ganham o padrão novo.
+      const migrated = { ...newGroup(), singleCircle: !group.draw, ...group };
+
+      // Versões antigas tinham um campo de texto livre ("R$ 50"): vira mínimo e máximo.
+      if ("budget" in migrated) {
+        const number = String(migrated.budget).replace(/\./g, "").match(/\d+(?:,\d+)?/);
+        if (number && !migrated.budgetMin && !migrated.budgetMax) {
+          migrated.budgetMin = migrated.budgetMax = number[0].replace(",", ".");
+        }
+        delete migrated.budget;
+      }
+      return migrated;
     }
 
     function loadStore() {
@@ -810,7 +832,7 @@
       }
     }
 
-    const store = loadStore();
+    let store = loadStore();
     let state = store.groups.find(g => g.id === store.activeId) || store.groups[0];
 
     function groupLabel(group) {
@@ -860,13 +882,14 @@
 
     // Valores redondos sem centavos ("R$ 50"), quebrados com dois dígitos ("R$ 40,50").
     function formatMoney(value, currency) {
-      const decimals = Number.isInteger(value) ? 0 : 2;
+      const rounded = Math.round(value * 100) / 100;
+      const decimals = Number.isInteger(rounded) ? 0 : 2;
       return new Intl.NumberFormat("pt-BR", {
         style: "currency",
         currency,
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
-      }).format(value);
+      }).format(rounded);
     }
 
     // Ex.: "R$ 50 a R$ 100", "até CA$ 40", "a partir de R$ 30".
@@ -882,7 +905,7 @@
       }
       if (min != null) return `a partir de ${formatMoney(min, currency)}`;
       if (max != null) return `até ${formatMoney(max, currency)}`;
-      return group.budget || ""; // sorteios salvos antes de existir mínimo e máximo
+      return "";
     }
 
     // =====================================================================
@@ -897,40 +920,58 @@
       );
     }
 
-    function drawPairs(ids) {
-      // 1) Embaralha até achar uma combinação válida: assim toda combinação possível tem a mesma chance.
-      for (let attempt = 0; attempt < 5000; attempt++) {
-        const receivers = shuffle(ids);
-        if (ids.every((giver, i) => !isForbidden(giver, receivers[i]))) {
-          return Object.fromEntries(ids.map((giver, i) => [giver, receivers[i]]));
-        }
+    // Para cada pessoa, o conjunto de quem ela pode tirar. Calculado uma vez por sorteio.
+    function buildAllowed(ids) {
+      const allowed = new Map(ids.map(id => [id, new Set(ids.filter(other => other !== id))]));
+      for (const rule of state.rules) {
+        if (allowed.has(rule.from)) allowed.get(rule.from).delete(rule.to);
+        if (rule.both && allowed.has(rule.to)) allowed.get(rule.to).delete(rule.from);
       }
-      // 2) Com muitas restrições o passo 1 pode não achar nada; aí fazemos uma busca completa.
-      return searchPairs(ids);
+      return allowed;
     }
 
-    function searchPairs(ids) {
-      const givers = shuffle(ids);
-      const used = new Set();
-      const pairs = {};
-      let steps = 0;
+    // Emparelhamento por "caminhos aumentantes": acha quem tira quem respeitando "allowed",
+    // ou devolve null quando é realmente impossível. É exato e rápido (não depende de sorte).
+    // A ordem embaralhada deixa o resultado aleatório.
+    function findMatching(givers, receivers, allowed) {
+      const receiverSet = new Set(receivers);
+      const giverOf = new Map(); // quem foi tirado -> quem tirou
 
-      function assign(index) {
-        if (index === givers.length) return true;
-        if (++steps > 200000) return false;
-        const giver = givers[index];
-        for (const receiver of shuffle(ids)) {
-          if (used.has(receiver) || isForbidden(giver, receiver)) continue;
-          used.add(receiver);
-          pairs[giver] = receiver;
-          if (assign(index + 1)) return true;
-          used.delete(receiver);
-          delete pairs[giver];
+      function tryAssign(giver, visited) {
+        for (const receiver of shuffle([...allowed.get(giver)])) {
+          if (!receiverSet.has(receiver) || visited.has(receiver)) continue;
+          visited.add(receiver);
+          // Se já está com alguém, tenta realocar esse alguém para liberar a vaga.
+          if (!giverOf.has(receiver) || tryAssign(giverOf.get(receiver), visited)) {
+            giverOf.set(receiver, giver);
+            return true;
+          }
         }
         return false;
       }
 
-      return assign(0) ? pairs : null;
+      for (const giver of shuffle(givers)) {
+        if (!tryAssign(giver, new Set())) return null;
+      }
+      const pairs = {};
+      for (const [receiver, giver] of giverOf) pairs[giver] = receiver;
+      return pairs;
+    }
+
+    // Resultado das funções de sorteio: { pairs } quando deu certo,
+    // { impossible: true } quando não existe solução, { gaveUp: true } quando a busca demorou demais.
+
+    function drawPairs(ids, allowed) {
+      // 1) Embaralha até achar uma combinação válida: assim toda combinação possível tem a mesma chance.
+      for (let attempt = 0; attempt < 2000; attempt++) {
+        const receivers = shuffle(ids);
+        if (ids.every((giver, i) => allowed.get(giver).has(receivers[i]))) {
+          return { pairs: Object.fromEntries(ids.map((giver, i) => [giver, receivers[i]])) };
+        }
+      }
+      // 2) Muitas restrições: o emparelhamento resolve na hora (ou prova que é impossível).
+      const pairs = findMatching(ids, ids, allowed);
+      return pairs ? { pairs } : { impossible: true };
     }
 
     // ---------- Círculo único ----------
@@ -940,39 +981,64 @@
       return Object.fromEntries(order.map((giver, i) => [giver, order[(i + 1) % order.length]]));
     }
 
-    function drawCircle(ids) {
+    function drawCircle(ids, allowed) {
       // 1) Embaralha a ordem até achar uma corrente válida (todas as correntes têm a mesma chance).
-      for (let attempt = 0; attempt < 5000; attempt++) {
+      for (let attempt = 0; attempt < 2000; attempt++) {
         const order = shuffle(ids);
-        const valid = order.every((giver, i) => !isForbidden(giver, order[(i + 1) % order.length]));
-        if (valid) return circleToPairs(order);
+        if (order.every((giver, i) => allowed.get(giver).has(order[(i + 1) % order.length]))) {
+          return { pairs: circleToPairs(order) };
+        }
       }
-      // 2) Com muitas restrições: monta a corrente passo a passo, voltando atrás quando trava.
-      return searchCircle(ids);
+      // 2) Se nem um sorteio comum é possível, um círculo também não é.
+      if (!findMatching(ids, ids, allowed)) return { impossible: true };
+      // 3) Monta a corrente passo a passo, com limite de tempo para nunca travar a página.
+      return searchCircle(ids, allowed, Date.now() + 2500);
     }
 
-    function searchCircle(ids) {
-      const [start, ...others] = shuffle(ids);
+    function searchCircle(ids, allowed, deadline) {
+      const start = ids[randomInt(ids.length)];
       const path = [start];
       const used = new Set([start]);
-      let steps = 0;
+      let timedOut = false;
+
+      // Poda: quem ainda falta precisa conseguir se emparelhar (o último da corrente e os que
+      // faltam dão presente; os que faltam e o primeiro recebem). Se não der, nem adianta seguir.
+      function canStillFinish() {
+        const remaining = ids.filter(id => !used.has(id));
+        const last = path[path.length - 1];
+        return findMatching([last, ...remaining], [...remaining, start], allowed) !== null;
+      }
+
+      // Quantas opções alguém ainda teria; quem tem menos opções vai primeiro.
+      function optionsLeft(id) {
+        let count = 0;
+        for (const other of allowed.get(id)) if (!used.has(other) || other === start) count++;
+        return count;
+      }
 
       function extend() {
         const current = path[path.length - 1];
-        if (path.length === ids.length) return !isForbidden(current, start); // fecha o círculo
-        if (++steps > 200000) return false;
-        for (const next of shuffle(others)) {
-          if (used.has(next) || isForbidden(current, next)) continue;
+        if (path.length === ids.length) return allowed.get(current).has(start); // fecha o círculo
+        if (Date.now() > deadline) {
+          timedOut = true;
+          return false;
+        }
+        const candidates = shuffle([...allowed.get(current)].filter(id => !used.has(id)));
+        candidates.sort((a, b) => optionsLeft(a) - optionsLeft(b));
+        for (const next of candidates) {
           used.add(next);
           path.push(next);
-          if (extend()) return true;
+          if (canStillFinish() && extend()) return true;
           used.delete(next);
           path.pop();
+          if (timedOut) return false;
         }
         return false;
       }
 
-      return extend() ? circleToPairs(path) : null;
+      if (extend()) return { pairs: circleToPairs(path) };
+      // Sem estourar o tempo, a busca testou tudo a partir de "start": não existe círculo.
+      return timedOut ? { gaveUp: true } : { impossible: true };
     }
 
     // Separa o sorteio em círculos: [[Ana, Bruno, Carla], [Diego, Eva]] (pela ordem de quem dá).
@@ -1007,20 +1073,39 @@
         return;
       }
 
+      for (const [field, label] of [["budgetMin", "mínimo"], ["budgetMax", "máximo"]]) {
+        if (String(state[field]).trim() !== "" && parseAmount(state[field]) == null) {
+          toast(`O valor ${label} precisa ser um número positivo.`, "error");
+          return;
+        }
+      }
+
       const ids = state.people.map(p => p.id);
-      const stuck = state.people.find(p => ids.every(other => isForbidden(p.id, other)));
-      if (stuck) {
-        toast(`${stuck.name} não tem ninguém que possa tirar. Remova alguma restrição.`, "error");
+      const allowed = buildAllowed(ids);
+
+      const cannotGive = state.people.find(p => allowed.get(p.id).size === 0);
+      if (cannotGive) {
+        toast(`${cannotGive.name} não tem ninguém que possa tirar. Remova alguma restrição.`, "error");
+        return;
+      }
+      const cannotReceive = state.people.find(p => ids.every(giver => !allowed.get(giver).has(p.id)));
+      if (cannotReceive) {
+        toast(`Ninguém pode tirar ${cannotReceive.name}. Remova alguma restrição.`, "error");
         return;
       }
 
-      const pairs = state.singleCircle ? drawCircle(ids) : drawPairs(ids);
-      if (!pairs) {
-        toast(state.singleCircle
-          ? "Não deu para formar um círculo único com essas restrições. Remova alguma ou desmarque o círculo único."
-          : "Não deu para fechar um sorteio com essas restrições. Tente remover alguma.", "error");
+      const result = state.singleCircle ? drawCircle(ids, allowed) : drawPairs(ids, allowed);
+      if (!result.pairs) {
+        let message = "Com essas restrições não existe sorteio possível. Remova alguma restrição.";
+        if (state.singleCircle && result.impossible) {
+          message = "Com essas restrições não dá para formar um círculo único. Remova alguma restrição ou desmarque o círculo único.";
+        } else if (result.gaveUp) {
+          message = "Não consegui formar um círculo único com tantas restrições. Tente de novo, remova alguma restrição ou desmarque o círculo único.";
+        }
+        toast(message, "error");
         return;
       }
+      const pairs = result.pairs;
 
       state.draw = { code: makeId(4), createdAt: Date.now(), pairs, sent: {}, seen: {} };
       saveState();
@@ -1052,8 +1137,50 @@
       return JSON.parse(new TextDecoder().decode(bytes));
     }
 
+    // Endereço limpo do site: sem o "#r=..." de um resultado e sem "?..." de rastreamento.
+    // Um link pode ter sido montado por qualquer pessoa: aceita só textos, com tamanho limitado.
+    // Devolve null se algo estiver estranho.
+    function readPayload(data) {
+      if (!data || typeof data !== "object") return null;
+      const maxLength = { g: 40, r: 40, e: 60, b: 60, w: 80, t: 60, c: 8 };
+      const clean = {};
+      for (const [key, max] of Object.entries(maxLength)) {
+        const value = data[key];
+        if (value == null) {
+          clean[key] = "";
+        } else if (typeof value === "string") {
+          clean[key] = value.slice(0, max);
+        } else {
+          return null;
+        }
+      }
+      return clean.g && clean.r ? clean : null;
+    }
+
     function pageBaseUrl() {
-      return location.href.split("#")[0];
+      return location.href.split(/[?#]/)[0];
+    }
+
+    // Indica o site para outras pessoas usando sempre o endereço limpo, nunca um link de resultado.
+    async function shareSite() {
+      const url = pageBaseUrl();
+      const text = "🎁 Organize um amigo oculto grátis e sem cadastro. O sorteio acontece no seu navegador.";
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({ title: "Amigo Oculto", text, url });
+        } catch {
+          // A pessoa cancelou o compartilhamento.
+        }
+        return;
+      }
+      copyText(`${text}\n${url}`);
+    }
+
+    function createSiteLinks() {
+      return el("div", { class: "site-links" },
+        el("a", { class: "btn ghost small", href: pageBaseUrl() }, "🎁 Organizar o meu próprio sorteio"),
+        el("button", { class: "btn ghost small", type: "button", onclick: shareSite }, "📤 Indicar para amigos")
+      );
     }
 
     function linkFor(giverId) {
@@ -1156,7 +1283,7 @@
     }
 
     function addPeople(rawText) {
-      const names = rawText.split(/[,;\n]/).map(n => n.trim().slice(0, 40)).filter(Boolean);
+      const names = rawText.split(/[,;\n]/).map(n => n.normalize("NFC").trim().slice(0, 40)).filter(Boolean);
       const skipped = [];
       for (const name of names) {
         const exists = state.people.some(p => p.name.toLowerCase() === name.toLowerCase());
@@ -1182,13 +1309,16 @@
         toast("Ninguém tira a si mesmo, isso já é automático 😉", "error");
         return;
       }
-      const duplicate = state.rules.some(r =>
-        (r.from === from && r.to === to) || (r.both && r.from === to && r.to === from)
+      const samePair = r => (r.from === from && r.to === to) || (r.from === to && r.to === from);
+      const alreadyCovered = state.rules.some(r =>
+        r.both ? samePair(r) : !both && r.from === from && r.to === to
       );
-      if (duplicate) {
+      if (alreadyCovered) {
         toast("Essa restrição já existe.", "error");
         return;
       }
+      // "Nos dois sentidos" substitui as restrições de um sentido só entre as mesmas pessoas.
+      if (both) state.rules = state.rules.filter(r => !samePair(r));
       state.rules.push({ from, to, both });
       saveState();
       renderRules();
@@ -1244,13 +1374,11 @@
       return problems;
     }
 
+    // Sem círculo único, dizer quantos círculos se formaram pode entregar pares
+    // (ex.: com 4 pessoas, "2 + 2" revela tudo para quem participa). Então só falamos do círculo único.
     function describeCircles() {
-      const circles = findCircles(state.draw.pairs);
-      if (circles.length === 1) {
-        return `🔄 Forma um círculo único que passa por todas as ${state.people.length} pessoas antes de voltar ao início.`;
-      }
-      const sizes = circles.map(c => c.length).join(" + ");
-      return `🔄 Forma ${circles.length} círculos separados (${sizes} pessoas). Ninguém fica de fora, mas numa revelação em corrente alguém vai precisar recomeçar a corrente.`;
+      if (!state.singleCircle) return "";
+      return `🔄 Forma um círculo único que passa por todas as ${state.people.length} pessoas antes de voltar ao início.`;
     }
 
     function showDrawCheck() {
@@ -1267,8 +1395,7 @@
           `${count} pessoas: cada uma dá exatamente um presente e recebe exatamente um, ninguém tirou a si mesmo`,
           rules ? rulesText : ".",
           el("br"),
-          describeCircles(),
-          el("br"),
+          ...(state.singleCircle ? [describeCircles(), el("br")] : []),
           el("span", { class: "muted" }, "Nenhum par foi mostrado, o sorteio continua surpresa pra você.")
         );
       } else {
@@ -1304,6 +1431,55 @@
       list.replaceChildren(...items);
       list.hidden = false;
       $("show-pairs-button").textContent = "🙈 Esconder os pares";
+    }
+
+    // Uma célula de CSV segura: entre aspas e sem virar fórmula no Excel/Sheets (=, +, -, @).
+    function csvCell(value) {
+      let text = String(value ?? "");
+      if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+
+    function downloadResults() {
+      const ok = confirm(
+        "Isso baixa um arquivo com quem tirou quem.\n\n" +
+        "Você vai ver os pares ao abrir o arquivo, e qualquer pessoa com acesso a ele também. " +
+        "Guarde num lugar seguro. Baixar mesmo?"
+      );
+      if (!ok) return;
+
+      const created = new Date(state.draw.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+      const rows = [
+        ["Sorteio", state.eventName || "Amigo Oculto"],
+        ["Código", `#${state.draw.code}`],
+        ["Feito em", created],
+        ["Valor", formatBudget(state)],
+        ["Tema", state.theme],
+        ["Quando e onde", state.when],
+        [],
+        ["Ordem", "Quem tira", "Tirou"],
+      ];
+      // Na ordem da corrente, que é a ordem da revelação.
+      let order = 1;
+      for (const circle of findCircles(state.draw.pairs)) {
+        for (const giver of circle) {
+          rows.push([order++, personName(giver), personName(state.draw.pairs[giver])]);
+        }
+      }
+
+      // O "\uFEFF" faz o Excel reconhecer os acentos (UTF-8).
+      const csv = "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+      const slug = (state.eventName || "amigo-oculto")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "amigo-oculto";
+
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = el("a", { href: url, download: `${slug}-${state.draw.code}.csv` });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast("Arquivo baixado. Abra no Google Sheets, no Excel ou no celular 📄");
     }
 
     function hideAdminResults() {
@@ -1352,7 +1528,7 @@
             el("button", {
               class: "btn small ghost",
               type: "button",
-              onclick: () => copyText(message).then(markSent),
+              onclick: () => copyText(message).then(copied => { if (copied) markSent(); }),
             }, "Copiar")
           )
         ));
@@ -1427,6 +1603,19 @@
       );
     }
 
+    // Se o site estiver aberto em duas abas, uma não pode apagar o que a outra salvou.
+    function syncFromOtherTab(event) {
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+      const openId = state.id;
+      store = loadStore();
+      state = store.groups.find(g => g.id === openId) || store.groups.find(g => g.id === store.activeId) || store.groups[0];
+      if ($("organizer-view").hidden) return;
+      if (!$("modal").hidden) closeModal();
+      showTab("links");
+      renderOrganizer();
+      toast("Atualizado com o que foi feito em outra aba.");
+    }
+
     function closeModal() {
       $("modal").hidden = true;
       $("modal-card").replaceChildren();
@@ -1481,16 +1670,17 @@
 
       let data = null;
       try {
-        data = decodePayload(location.hash.slice(LINK_PREFIX.length));
+        data = readPayload(decodePayload(location.hash.slice(LINK_PREFIX.length)));
       } catch {
         data = null;
       }
 
-      const homeLink = el("div", { class: "center-link" },
-        el("a", { class: "btn ghost small", href: pageBaseUrl() }, "🎁 Organizar o meu próprio sorteio")
+      const homeLink = el("div", {},
+        createSiteLinks(),
+        el("p", { class: "footnote" }, "Gostou? Indique pelo botão acima: ele manda só o endereço do site, sem o seu resultado.")
       );
 
-      if (!data || typeof data.g !== "string" || typeof data.r !== "string") {
+      if (!data) {
         view.append(
           el("div", { class: "card center" },
             el("h2", { style: "justify-content:center" }, "Hmm, esse link não abriu 😕"),
@@ -1636,8 +1826,10 @@
       });
 
       $("draw-button").addEventListener("click", runDraw);
+      $("share-site-button").addEventListener("click", shareSite);
       $("check-button").addEventListener("click", showDrawCheck);
       $("show-pairs-button").addEventListener("click", togglePairs);
+      $("download-button").addEventListener("click", downloadResults);
 
       for (const tab of document.querySelectorAll(".tab")) {
         tab.addEventListener("click", () => showTab(tab.dataset.tab));
@@ -1675,6 +1867,7 @@
     startSnow();
     bindOrganizerEvents();
     addEventListener("hashchange", route);
+    addEventListener("storage", syncFromOtherTab);
     route();
   </script>
 </body>
