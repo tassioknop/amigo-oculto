@@ -201,7 +201,8 @@
     .check-result.bad { background: rgba(230, 57, 70, 0.15); border: 1px solid rgba(230, 57, 70, 0.5); }
     .check-result ul { margin: 6px 0 0; padding-left: 20px; }
 
-    .group-bar { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 16px; }
+    .group-bar { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 6px; }
+    .storage-hint { margin: 0 0 16px; }
     .group-select { flex: 1; min-width: 0; }
 
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -534,6 +535,10 @@
                 title="Apagar este sorteio" aria-label="Apagar este sorteio">🗑️</button>
       </div>
 
+      <p class="muted small storage-hint">
+        💾 Seus sorteios ficam guardados só neste navegador. Não limpe os dados de navegação até a troca de presentes.
+      </p>
+
       <fieldset id="setup">
         <div id="locked-notice" class="notice" hidden>
           ✅ Sorteio feito! A lista ficou travada para não bagunçar os links. Para mudar algo, use
@@ -600,7 +605,12 @@
           <div id="phone-grid" class="phone-grid"></div>
         </div>
 
-        <p class="muted small">💾 O sorteio fica salvo só neste navegador, para você reenviar o link de quem perder.</p>
+        <div class="notice">
+          💾 <strong>Este sorteio fica salvo só neste navegador.</strong> Até a troca de presentes,
+          não limpe os dados de navegação nem use aba anônima, e organize sempre pelo mesmo aparelho.
+          Se os dados forem apagados, os links já enviados continuam funcionando, mas você não vai
+          conseguir reenviar o de quem perder.
+        </div>
         <div class="admin-tools">
           <p class="muted small">Quer ter certeza de que deu tudo certo?</p>
           <div class="row">
