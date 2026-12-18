@@ -1,0 +1,54 @@
+# 🎁 Amigo Oculto
+
+Sorteio de amigo oculto (ou amigo secreto) grátis, sem cadastro e sem servidor. Tudo roda no navegador de quem organiza: nenhum nome sai do aparelho.
+
+**Use agora:** https://tassioknop.github.io/amigo-oculto/
+
+## Como funciona
+
+1. Quem organiza cadastra os participantes e, se quiser, as restrições ("Ana e Bruno não se tiram").
+2. O sorteio acontece no próprio navegador. Os resultados **nunca aparecem na tela** de quem organiza.
+3. Cada pessoa descobre quem tirou de um destes jeitos:
+   - **Link individual**, mandado pelo WhatsApp, copiado ou compartilhado. A pessoa abre o link, toca no presente e vê o nome.
+   - **Passar o celular**: com todo mundo junto, cada um toca no próprio nome e vê o resultado.
+
+## Funcionalidades
+
+- Restrições de quem não pode tirar quem, num sentido só ou nos dois
+- Vários sorteios salvos ao mesmo tempo (família, trabalho, amigos...)
+- Controle de quem já recebeu o link e de quem já viu o resultado
+- Conferência do sorteio sem revelar os pares, e opção de ver todos os pares depois de uma confirmação
+- Valor sugerido, data e local mostrados junto com o resultado
+- Visual natalino com neve, pisca-pisca e confete, respeitando a opção de reduzir animações
+
+## Privacidade
+
+- **Não existe servidor nem banco de dados.** O site é um único arquivo HTML estático.
+- **O resultado vai dentro do próprio link**, depois do `#`. O navegador nunca envia essa parte para o servidor que hospeda a página, então nem o GitHub fica sabendo quem tirou quem.
+- **O sorteio fica salvo só no navegador de quem organiza** (`localStorage`), para dar para reenviar o link de quem perder. Se os dados do navegador forem apagados, os links já enviados continuam funcionando, mas não dá mais para reenviá-los.
+- A página bloqueia por Content Security Policy qualquer script externo e qualquer requisição de rede.
+- Sem anúncios, sem analytics, sem cookies.
+
+### O que o site não promete
+
+O link **não é criptografado**: quem tiver o link consegue ver o resultado, e é justamente assim que ele funciona. O sigilo depende de cada link ir só para a pessoa certa. Tecnicamente, quem organiza pode abrir os links dos outros. Sem um servidor, não tem como impedir isso.
+
+## Rodar localmente
+
+É só abrir o `index.html` no navegador. O sorteio e o modo "passar o celular" funcionam direto do arquivo, mas os links só abrem para outras pessoas quando a página está publicada num site.
+
+Para testar com um servidor local:
+
+```bash
+python3 -m http.server 8765
+```
+
+E abra http://localhost:8765.
+
+## Publicar a sua própria cópia
+
+Como é um arquivo estático, funciona em qualquer hospedagem: GitHub Pages, Cloudflare Pages, Netlify etc. No GitHub, faça um fork deste repositório e ative o Pages em **Settings -> Pages**, usando a branch `main`.
+
+## Licença
+
+[MIT](LICENSE)
