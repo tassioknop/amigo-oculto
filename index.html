@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--
+    Content Security Policy: a página não pode carregar nada de fora nem fazer
+    requisições de rede. Mesmo que alguém injete código, não tem para onde mandar os dados.
+  -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Amigo Oculto 🎁</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <style>
+    :root {
+      color-scheme: dark;
+      --text: #fdf6e9;
+      --muted: #b9c7bd;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-strong: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.13);
+      --red: #e63946;
+      --red-dark: #b5172b;
+      --green: #2d6a4f;
+      --gold: #f4c95d;
+      --gold-dark: #d9a62e;
+      --whatsapp: #25d366;
+      --radius: 14px;
+      --serif: Georgia, "Times New Roman", serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      line-height: 1.5;
+      background: radial-gradient(ellipse at top, #1b4332 0%, #0b2419 55%, #05100b 100%) fixed;
+    }
+
+    #snow {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ---------- Pisca-pisca no topo ---------- */
+    .lights {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      height: 42px;
+      overflow: hidden;
+    }
+    .lights::before {
+      content: "";
+      position: absolute;
+      top: 9px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #1f2d25;
+    }
+    .lights li {
+      position: relative;
+      flex: 0 0 auto;
+      width: 12px;
+      height: 19px;
+      margin-top: 13px;
+      border-radius: 50%;
+      background: var(--bulb);
+      box-shadow: 0 5px 18px 3px var(--bulb);
+      animation: twinkle 1.8s ease-in-out infinite alternate;
+    }
+    .lights li::before {
+      content: "";
+      position: absolute;
+      top: -5px;
+      left: 3px;
+      width: 6px;
+      height: 7px;
+      border-radius: 2px;
+      background: #3a4a40;
+    }
+    .lights li:nth-child(4n + 1) { --bulb: #ff4d5e; }
+    .lights li:nth-child(4n + 2) { --bulb: #ffd166; animation-delay: 0.6s; }
+    .lights li:nth-child(4n + 3) { --bulb: #4cc9f0; animation-delay: 1.1s; }
+    .lights li:nth-child(4n + 4) { --bulb: #80ed99; animation-delay: 0.3s; }
+    @keyframes twinkle {
+      from { opacity: 1; }
+      to { opacity: 0.35; box-shadow: none; }
+    }
+
+    /* ---------- Layout ---------- */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 8px 16px 48px;
+    }
+
+    .hero { text-align: center; margin: 12px 0 24px; }
+    .hero h1 {
+      font-family: var(--serif);
+      font-size: clamp(2.2rem, 8vw, 3.2rem);
+      margin: 0;
+      color: var(--gold);
+      text-shadow: 0 0 28px rgba(244, 201, 93, 0.35);
+    }
+    .tagline { color: var(--muted); margin: 6px auto 0; max-width: 480px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .card.center { text-align: center; }
+
+    h2 {
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .step {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--red);
+      font-family: system-ui, sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .count, .optional, .code {
+      font-family: system-ui, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--card-strong);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .muted { color: var(--muted); }
+    .small { font-size: 0.88rem; }
+
+    fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+    .notice {
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+      background: rgba(244, 201, 93, 0.12);
+      border: 1px solid rgba(244, 201, 93, 0.4);
+    }
+
+    /* ---------- Formulários ---------- */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid .span-2 { grid-column: span 2; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+
+    input[type="text"], select {
+      width: 100%;
+      font: inherit;
+      font-size: 1rem;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    input[type="text"]:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+    input::placeholder { color: rgba(253, 246, 233, 0.35); }
+
+    .admin-tools { border-top: 1px dashed var(--border); margin-top: 16px; padding-top: 6px; }
+    .check-result { margin-top: 12px; border-radius: 10px; padding: 12px 14px; font-size: 0.92rem; }
+    .check-result.ok { background: rgba(128, 237, 153, 0.12); border: 1px solid rgba(128, 237, 153, 0.45); }
+    .check-result.bad { background: rgba(230, 57, 70, 0.15); border: 1px solid rgba(230, 57, 70, 0.5); }
+    .check-result ul { margin: 6px 0 0; padding-left: 20px; }
+
+    .group-bar { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 16px; }
+    .group-select { flex: 1; min-width: 0; }
+
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .row > input[type="text"] { flex: 1 1 220px; width: auto; }
+    .row > select { flex: 1 1 130px; width: auto; }
+    .row.end { justify-content: flex-end; margin-top: 8px; }
+    .check { flex-direction: row; align-items: center; gap: 6px; font-size: 0.9rem; }
+
+    /* ---------- Botões ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #fff;
+      background: var(--red);
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 18px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.1s, filter 0.15s;
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+    .btn.ghost { background: var(--card-strong); border: 1px solid var(--border); }
+    .btn.danger { color: #ffb3bb; }
+    .btn.small { padding: 7px 12px; font-size: 0.85rem; }
+    .btn.whatsapp { background: var(--whatsapp); color: #06301a; }
+    .btn.gold {
+      background: linear-gradient(180deg, var(--gold), var(--gold-dark));
+      color: #3b2a00;
+    }
+    .btn.big {
+      display: flex;
+      width: 100%;
+      font-size: 1.25rem;
+      padding: 16px;
+      margin: 4px 0 20px;
+      border-radius: var(--radius);
+      box-shadow: 0 8px 30px rgba(244, 201, 93, 0.25);
+    }
+
+    /* ---------- Listas ---------- */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 14px 0 0; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-strong);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 6px 5px 14px;
+    }
+    .chip button {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.3);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .chip button:hover { background: var(--red); color: #fff; }
+    .empty { color: var(--muted); font-size: 0.9rem; list-style: none; }
+
+    .rule-list { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 8px; }
+    .rule-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 10px;
+      padding: 8px 8px 8px 14px;
+      font-size: 0.92rem;
+    }
+
+    .tabs { display: flex; gap: 6px; background: rgba(0, 0, 0, 0.25); padding: 5px; border-radius: 12px; margin: 14px 0; }
+    .tab {
+      flex: 1;
+      font: inherit;
+      font-weight: 600;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      border-radius: 9px;
+      padding: 9px;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--green); color: #fff; }
+
+    .result-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(0, 0, 0, 0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .who { display: flex; flex-direction: column; }
+    .status { font-size: 0.78rem; color: var(--muted); }
+    .status.sent { color: #80ed99; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .phone-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .phone-person {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font: inherit;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 8px;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+    .phone-person:hover { border-color: var(--gold); transform: translateY(-2px); }
+    .phone-person.seen { opacity: 0.55; }
+    .avatar {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--red), var(--red-dark));
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+    .phone-person small { color: #80ed99; }
+
+    .site-footer { text-align: center; color: var(--muted); font-size: 0.82rem; margin-top: 24px; }
+
+    /* ---------- Revelação: o presente ---------- */
+    .eyebrow { margin: 0; color: var(--gold); font-weight: 600; letter-spacing: 0.02em; }
+    .reveal-card h1 { font-family: var(--serif); font-size: clamp(1.9rem, 7vw, 2.6rem); margin: 4px 0 6px; }
+    .gift-reveal { display: flex; flex-direction: column; align-items: center; }
+
+    .gift {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      margin: 14px auto 2px;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      animation: wiggle 2.6s ease-in-out infinite;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .gift:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; border-radius: 12px; }
+    .gift .box {
+      position: absolute;
+      left: 15px;
+      right: 15px;
+      bottom: 10px;
+      height: 100px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f04a5a, var(--red-dark));
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+      transition: transform 0.5s 0.15s, opacity 0.5s 0.15s;
+    }
+    .gift .lid {
+      position: absolute;
+      z-index: 2;
+      left: 5px;
+      right: 5px;
+      top: 44px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ff5d6c, #c11f33);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.6s;
+    }
+    .gift .box::before, .gift .lid::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 26px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #e9b949, #fbe29a, #e9b949);
+    }
+    .gift .bow {
+      position: absolute;
+      left: 50%;
+      top: -40px;
+      transform: translateX(-50%);
+      font-size: 50px;
+      line-height: 1;
+    }
+    .gift.open { animation: none; }
+    .gift.open .lid { transform: translate(40px, -100px) rotate(30deg); opacity: 0; }
+    .gift.open .box { transform: scale(0.8); opacity: 0; }
+    @keyframes wiggle {
+      0%, 78%, 100% { transform: rotate(0); }
+      82% { transform: rotate(-7deg); }
+      86% { transform: rotate(7deg); }
+      90% { transform: rotate(-4deg); }
+      94% { transform: rotate(3deg); }
+    }
+    .gift-hint { color: var(--muted); font-size: 0.9rem; margin: 0 0 6px; }
+
+    .reveal-result { text-align: center; animation: pop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1); }
+    @keyframes pop {
+      from { transform: scale(0.5); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .reveal-label { margin: 10px 0 0; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.8rem; }
+    .receiver-name {
+      font-family: var(--serif);
+      font-size: clamp(2.3rem, 10vw, 3.5rem);
+      line-height: 1.15;
+      color: var(--gold);
+      text-shadow: 0 0 26px rgba(244, 201, 93, 0.45);
+      margin: 4px 0 12px;
+      overflow-wrap: anywhere;
+    }
+    .detail-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .detail-chips span { background: var(--card-strong); border-radius: 999px; padding: 4px 12px; font-size: 0.9rem; }
+    .secret { margin: 6px 0 0; }
+    .draw-tag { color: var(--muted); font-size: 0.78rem; margin-top: 10px; }
+    .footnote { text-align: center; color: var(--muted); font-size: 0.85rem; }
+    .center-link { display: flex; justify-content: center; margin-top: 8px; }
+
+    /* ---------- Modal ("passar o celular") ---------- */
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgba(3, 12, 8, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      background: #12301f;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    .modal-card h2 { justify-content: center; }
+    .modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+
+    /* ---------- Toast e confete ---------- */
+    .toast {
+      position: fixed;
+      z-index: 60;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      max-width: calc(100% - 32px);
+      background: #fdf6e9;
+      color: #10261a;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+    }
+    .toast.error { background: #ffd6da; color: #6b0f1a; }
+
+    .confetti { position: fixed; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; }
+    .confetti span {
+      position: absolute;
+      top: -16px;
+      width: 8px;
+      height: 14px;
+      border-radius: 2px;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      to { transform: translate(var(--drift), 110vh) rotate(var(--spin)); }
+    }
+
+    @media (max-width: 560px) {
+      .grid { grid-template-columns: 1fr; }
+      .grid .span-2 { grid-column: auto; }
+      .result-row { flex-direction: column; align-items: stretch; }
+      .actions .btn { flex: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gift, .lights li { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <ul id="lights" class="lights" aria-hidden="true"></ul>
+
+  <main class="container">
+    <!-- ================= Tela de quem organiza ================= -->
+    <section id="organizer-view" hidden>
+      <header class="hero">
+        <h1>🎁 Amigo Oculto</h1>
+        <p class="tagline">Sorteio grátis e sem cadastro. Tudo acontece no seu navegador: nenhum nome sai do seu aparelho.</p>
+      </header>
+
+      <div id="file-warning" class="notice" hidden>
+        ⚠️ Você abriu o arquivo direto do computador. O sorteio e o modo "passar o celular" funcionam,
+        mas os links só vão abrir para os outros quando esta página estiver publicada num site.
+      </div>
+
+      <div class="group-bar">
+        <label class="group-select">Seus sorteios
+          <select id="group-select"></select>
+        </label>
+        <button id="new-group-button" class="btn" type="button">➕ Novo</button>
+        <button id="delete-group-button" class="btn ghost danger" type="button"
+                title="Apagar este sorteio" aria-label="Apagar este sorteio">🗑️</button>
+      </div>
+
+      <fieldset id="setup">
+        <div id="locked-notice" class="notice" hidden>
+          ✅ Sorteio feito! A lista ficou travada para não bagunçar os links. Para mudar algo, use
+          <strong>Editar e refazer</strong> lá embaixo.
+        </div>
+
+        <div class="card">
+          <h2><span class="step">1</span> O evento</h2>
+          <div class="grid">
+            <label>Nome do sorteio
+              <input id="event-name" type="text" maxlength="60" placeholder="Natal da Família 2026">
+            </label>
+            <label>Valor sugerido
+              <input id="budget" type="text" maxlength="30" placeholder="R$ 50">
+            </label>
+            <label class="span-2">Quando e onde
+              <input id="when" type="text" maxlength="80" placeholder="24/12, na casa da vó">
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span class="step">2</span> Participantes <span id="people-count" class="count"></span></h2>
+          <form id="person-form" class="row">
+            <input id="person-name" type="text" maxlength="400" autocomplete="off"
+                   placeholder="Nome (ou vários, separados por vírgula)">
+            <button class="btn" type="submit">Adicionar</button>
+          </form>
+          <ul id="people-list" class="chips"></ul>
+        </div>
+
+        <div class="card">
+          <h2><span class="step">3</span> Quem não pode tirar quem <span class="optional">opcional</span></h2>
+          <p class="muted small">Útil para casais, pais e filhos, ou para não repetir o par do ano passado.</p>
+          <form id="rule-form" class="row">
+            <select id="rule-from" aria-label="Quem"></select>
+            <span class="muted">não pode tirar</span>
+            <select id="rule-to" aria-label="Quem não pode ser tirado"></select>
+            <label class="check"><input id="rule-both" type="checkbox" checked> e vice-versa</label>
+            <button class="btn ghost" type="submit">Adicionar</button>
+          </form>
+          <ul id="rule-list" class="rule-list"></ul>
+        </div>
+
+        <button id="draw-button" class="btn gold big" type="button">🎲 Sortear!</button>
+      </fieldset>
+
+      <section id="results" class="card" hidden>
+        <h2>🎉 Sorteio feito! <span id="draw-code" class="code"></span></h2>
+        <p class="muted">Os resultados nunca aparecem nesta tela 🙈. Escolha como cada pessoa vai descobrir quem tirou:</p>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" type="button" role="tab" data-tab="links">📲 Mandar links</button>
+          <button class="tab" type="button" role="tab" data-tab="phone">🤳 Passar o celular</button>
+        </div>
+
+        <div id="tab-links">
+          <p class="muted small">Mande cada link só para a pessoa certa, numa conversa individual.</p>
+          <ul id="link-list" class="result-list"></ul>
+        </div>
+
+        <div id="tab-phone" hidden>
+          <p class="muted small">Todo mundo junto? Passe o aparelho: cada um toca no próprio nome e vê quem tirou.</p>
+          <div id="phone-grid" class="phone-grid"></div>
+        </div>
+
+        <p class="muted small">💾 O sorteio fica salvo só neste navegador, para você reenviar o link de quem perder.</p>
+        <div class="admin-tools">
+          <p class="muted small">Quer ter certeza de que deu tudo certo?</p>
+          <div class="row">
+            <button id="check-button" class="btn ghost small" type="button">🔍 Conferir sorteio</button>
+            <button id="show-pairs-button" class="btn ghost small" type="button">👀 Mostrar todos os pares</button>
+          </div>
+          <div id="check-result" class="check-result" hidden></div>
+          <ul id="pairs-list" class="rule-list" hidden></ul>
+        </div>
+
+        <div class="row end">
+          <button id="redo-button" class="btn ghost" type="button">✏️ Editar e refazer</button>
+        </div>
+      </section>
+
+      <footer class="site-footer">Feito com 🎄 · sem cadastro, sem anúncios, sem servidor</footer>
+    </section>
+
+    <!-- ================= Tela de quem recebeu um link ================= -->
+    <section id="reveal-view" hidden></section>
+  </main>
+
+  <div id="modal" class="modal" hidden>
+    <div id="modal-card" class="modal-card" role="dialog" aria-modal="true"></div>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script>
+    "use strict";
+
+    const STORAGE_KEY = "amigo-oculto:v2";
+    const LEGACY_STORAGE_KEY = "amigo-oculto:v1";
+    const LINK_PREFIX = "#r=";
+    const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // =====================================================================
+    // Helpers
+    // =====================================================================
+
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    // Cria elementos sem usar innerHTML: nomes digitados viram sempre texto, nunca HTML.
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [key, value] of Object.entries(props)) {
+        if (value == null) continue;
+        if (key === "class") node.className = value;
+        else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+        else if (key in node) node[key] = value;
+        else node.setAttribute(key, value);
+      }
+      for (const child of children) {
+        if (child != null && child !== false) node.append(child);
+      }
+      return node;
+    }
+
+    // crypto.getRandomValues é mais imprevisível que Math.random. O viés do "%" é desprezível aqui.
+    function randomInt(max) {
+      return crypto.getRandomValues(new Uint32Array(1))[0] % max;
+    }
+
+    function shuffle(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = randomInt(i + 1);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function makeId(length) {
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let id = "";
+      for (let i = 0; i < length; i++) id += alphabet[randomInt(alphabet.length)];
+      return id;
+    }
+
+    let toastTimer = null;
+    function toast(message, type = "ok") {
+      const box = $("toast");
+      box.textContent = message;
+      box.className = type === "error" ? "toast error" : "toast";
+      box.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { box.hidden = true; }, 3200);
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast("Copiado! Agora é só colar na conversa 📋");
+      } catch {
+        window.prompt("Copie o texto abaixo:", text);
+      }
+    }
+
+    // =====================================================================
+    // Estado (salvo só no localStorage deste navegador)
+    // =====================================================================
+
+    // O navegador guarda uma lista de sorteios ("grupos"). "state" é sempre o grupo aberto agora.
+
+    function newGroup() {
+      return { id: makeId(8), eventName: "", budget: "", when: "", people: [], rules: [], draw: null };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const store = JSON.parse(raw);
+          if (Array.isArray(store.groups) && store.groups.length) return store;
+        }
+        // Versão antiga guardava um único sorteio: vira o primeiro grupo da lista.
+        const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (legacy) {
+          const group = { ...newGroup(), ...JSON.parse(legacy) };
+          return { activeId: group.id, groups: [group] };
+        }
+      } catch {
+        // Dados corrompidos: começa do zero.
+      }
+      const group = newGroup();
+      return { activeId: group.id, groups: [group] };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+      } catch {
+        // Modo anônimo ou armazenamento cheio: segue funcionando, só não lembra depois.
+      }
+    }
+
+    const store = loadStore();
+    let state = store.groups.find(g => g.id === store.activeId) || store.groups[0];
+
+    function groupLabel(group) {
+      const name = group.eventName.trim() || "Sorteio sem nome";
+      const status = group.draw ? "✅" : "📝";
+      return `${status} ${name} (${group.people.length})`;
+    }
+
+    function openGroup(id) {
+      state = store.groups.find(g => g.id === id) || store.groups[0];
+      store.activeId = state.id;
+      saveState();
+      showTab("links");
+      renderOrganizer();
+    }
+
+    function createGroup() {
+      const group = newGroup();
+      store.groups.push(group);
+      openGroup(group.id);
+      window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? "auto" : "smooth" });
+      $("event-name").focus();
+    }
+
+    function deleteCurrentGroup() {
+      const name = state.eventName.trim() || "este sorteio";
+      if (!confirm(`Apagar "${name}" deste navegador?\n\nLinks já enviados continuam funcionando, mas você não vai mais conseguir reenviá-los.`)) return;
+      store.groups = store.groups.filter(g => g.id !== state.id);
+      if (store.groups.length === 0) store.groups.push(newGroup());
+      openGroup(store.groups[store.groups.length - 1].id);
+    }
+
+    function personName(id) {
+      const person = state.people.find(p => p.id === id);
+      return person ? person.name : "?";
+    }
+
+    // =====================================================================
+    // Sorteio
+    // =====================================================================
+
+    function isForbidden(giver, receiver) {
+      if (giver === receiver) return true;
+      return state.rules.some(rule =>
+        (rule.from === giver && rule.to === receiver) ||
+        (rule.both && rule.from === receiver && rule.to === giver)
+      );
+    }
+
+    function drawPairs(ids) {
+      // 1) Embaralha até achar uma combinação válida: assim toda combinação possível tem a mesma chance.
+      for (let attempt = 0; attempt < 5000; attempt++) {
+        const receivers = shuffle(ids);
+        if (ids.every((giver, i) => !isForbidden(giver, receivers[i]))) {
+          return Object.fromEntries(ids.map((giver, i) => [giver, receivers[i]]));
+        }
+      }
+      // 2) Com muitas restrições o passo 1 pode não achar nada; aí fazemos uma busca completa.
+      return searchPairs(ids);
+    }
+
+    function searchPairs(ids) {
+      const givers = shuffle(ids);
+      const used = new Set();
+      const pairs = {};
+      let steps = 0;
+
+      function assign(index) {
+        if (index === givers.length) return true;
+        if (++steps > 200000) return false;
+        const giver = givers[index];
+        for (const receiver of shuffle(ids)) {
+          if (used.has(receiver) || isForbidden(giver, receiver)) continue;
+          used.add(receiver);
+          pairs[giver] = receiver;
+          if (assign(index + 1)) return true;
+          used.delete(receiver);
+          delete pairs[giver];
+        }
+        return false;
+      }
+
+      return assign(0) ? pairs : null;
+    }
+
+    function runDraw() {
+      if (state.people.length < 3) {
+        toast("Adicione pelo menos 3 pessoas para sortear.", "error");
+        return;
+      }
+
+      const ids = state.people.map(p => p.id);
+      const stuck = state.people.find(p => ids.every(other => isForbidden(p.id, other)));
+      if (stuck) {
+        toast(`${stuck.name} não tem ninguém que possa tirar. Remova alguma restrição.`, "error");
+        return;
+      }
+
+      const pairs = drawPairs(ids);
+      if (!pairs) {
+        toast("Não deu para fechar um sorteio com essas restrições. Tente remover alguma.", "error");
+        return;
+      }
+
+      state.draw = { code: makeId(4), createdAt: Date.now(), pairs, sent: {}, seen: {} };
+      saveState();
+      renderOrganizer();
+      burstConfetti();
+      $("results").scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth", block: "start" });
+    }
+
+    // =====================================================================
+    // Links individuais
+    // =====================================================================
+    //
+    // O resultado vai depois do "#" do link. Essa parte nunca é enviada ao servidor que
+    // hospeda a página: só o navegador de quem abre consegue ler. Não é criptografia
+    // (quem tem o link consegue ver o resultado, que é justamente a ideia), então o
+    // sigilo depende de cada link ir só para a pessoa certa.
+
+    function encodePayload(data) {
+      const bytes = new TextEncoder().encode(JSON.stringify(data));
+      let binary = "";
+      bytes.forEach(b => { binary += String.fromCharCode(b); });
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodePayload(text) {
+      const base64 = text.replace(/-/g, "+").replace(/_/g, "/");
+      const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+      const bytes = Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function pageBaseUrl() {
+      return location.href.split("#")[0];
+    }
+
+    function linkFor(giverId) {
+      const payload = {
+        v: 1,
+        c: state.draw.code,
+        e: state.eventName,
+        b: state.budget,
+        w: state.when,
+        g: personName(giverId),
+        r: personName(state.draw.pairs[giverId]),
+      };
+      return pageBaseUrl() + LINK_PREFIX + encodePayload(payload);
+    }
+
+    function messageFor(giverId) {
+      const eventName = state.eventName || "Amigo Oculto";
+      return (
+        `🎄 Oi, ${personName(giverId)}! O sorteio do "${eventName}" saiu!\n\n` +
+        `Abra o seu link para descobrir quem você tirou (ele é só seu, não repasse 🤫):\n` +
+        linkFor(giverId)
+      );
+    }
+
+    // =====================================================================
+    // Tela de quem organiza
+    // =====================================================================
+
+    function renderOrganizer() {
+      const locked = Boolean(state.draw);
+
+      $("event-name").value = state.eventName;
+      $("budget").value = state.budget;
+      $("when").value = state.when;
+
+      $("setup").disabled = locked;
+      $("locked-notice").hidden = !locked;
+      $("draw-button").hidden = locked;
+
+      renderGroupSelect();
+      renderPeople();
+      renderRules();
+      renderResults();
+    }
+
+    function renderGroupSelect() {
+      const select = $("group-select");
+      select.replaceChildren(...store.groups.map(g => el("option", { value: g.id }, groupLabel(g))));
+      select.value = state.id;
+    }
+
+    function renderPeople() {
+      const list = $("people-list");
+      list.replaceChildren();
+      $("people-count").textContent = state.people.length ? String(state.people.length) : "";
+
+      if (state.people.length === 0) {
+        list.append(el("li", { class: "empty" }, "Ninguém ainda. Adicione pelo menos 3 pessoas."));
+      }
+      for (const person of state.people) {
+        list.append(el("li", { class: "chip" },
+          person.name,
+          el("button", {
+            type: "button",
+            title: `Remover ${person.name}`,
+            "aria-label": `Remover ${person.name}`,
+            onclick: () => removePerson(person.id),
+          }, "✕")
+        ));
+      }
+
+      // Atualiza as opções das restrições mantendo o que estava selecionado.
+      for (const select of [$("rule-from"), $("rule-to")]) {
+        const previous = select.value;
+        select.replaceChildren(...state.people.map(p => el("option", { value: p.id }, p.name)));
+        if (state.people.some(p => p.id === previous)) select.value = previous;
+      }
+      if (state.people.length > 1 && $("rule-from").value === $("rule-to").value) {
+        $("rule-to").selectedIndex = 1;
+      }
+    }
+
+    function renderRules() {
+      const list = $("rule-list");
+      list.replaceChildren();
+      for (const rule of state.rules) {
+        const text = rule.both
+          ? `${personName(rule.from)} e ${personName(rule.to)} não se tiram`
+          : `${personName(rule.from)} não tira ${personName(rule.to)}`;
+        list.append(el("li", {},
+          el("span", {}, "🚫 ", text),
+          el("button", { class: "btn ghost small", type: "button", onclick: () => removeRule(rule) }, "Remover")
+        ));
+      }
+    }
+
+    function addPeople(rawText) {
+      const names = rawText.split(/[,;\n]/).map(n => n.trim().slice(0, 40)).filter(Boolean);
+      const skipped = [];
+      for (const name of names) {
+        const exists = state.people.some(p => p.name.toLowerCase() === name.toLowerCase());
+        if (exists) skipped.push(name);
+        else state.people.push({ id: makeId(8), name });
+      }
+      if (skipped.length) toast(`Já está na lista: ${skipped.join(", ")}`, "error");
+      saveState();
+      renderPeople();
+    }
+
+    function removePerson(id) {
+      state.people = state.people.filter(p => p.id !== id);
+      state.rules = state.rules.filter(r => r.from !== id && r.to !== id);
+      saveState();
+      renderPeople();
+      renderRules();
+    }
+
+    function addRule(from, to, both) {
+      if (!from || !to) return;
+      if (from === to) {
+        toast("Ninguém tira a si mesmo, isso já é automático 😉", "error");
+        return;
+      }
+      const duplicate = state.rules.some(r =>
+        (r.from === from && r.to === to) || (r.both && r.from === to && r.to === from)
+      );
+      if (duplicate) {
+        toast("Essa restrição já existe.", "error");
+        return;
+      }
+      state.rules.push({ from, to, both });
+      saveState();
+      renderRules();
+    }
+
+    function removeRule(rule) {
+      state.rules = state.rules.filter(r => r !== rule);
+      saveState();
+      renderRules();
+    }
+
+    function renderResults() {
+      $("results").hidden = !state.draw;
+      if (!state.draw) return;
+
+      const created = new Date(state.draw.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+      $("draw-code").textContent = `#${state.draw.code} · ${created}`;
+      hideAdminResults();
+      renderLinkList();
+      renderPhoneGrid();
+    }
+
+    // ---------- Conferência (para quem organiza) ----------
+
+    // Confere o sorteio sem revelar nenhum par. Retorna a lista de problemas (vazia = tudo certo).
+    function findDrawProblems() {
+      const problems = [];
+      const ids = state.people.map(p => p.id);
+      const pairs = state.draw.pairs;
+      const receivers = Object.values(pairs);
+
+      for (const id of ids) {
+        if (!(id in pairs)) problems.push(`${personName(id)} não tirou ninguém.`);
+        const timesDrawn = receivers.filter(r => r === id).length;
+        if (timesDrawn === 0) problems.push(`Ninguém tirou ${personName(id)}.`);
+        if (timesDrawn > 1) problems.push(`${personName(id)} foi tirado(a) ${timesDrawn} vezes.`);
+      }
+      for (const [giver, receiver] of Object.entries(pairs)) {
+        if (!ids.includes(giver) || !ids.includes(receiver)) {
+          problems.push("Tem um par com alguém que não está na lista.");
+        } else if (giver === receiver) {
+          problems.push(`${personName(giver)} tirou a si mesmo(a).`);
+        } else if (isForbidden(giver, receiver)) {
+          problems.push(`${personName(giver)} caiu com alguém que estava nas restrições.`);
+        }
+      }
+      return problems;
+    }
+
+    function showDrawCheck() {
+      const box = $("check-result");
+      const problems = findDrawProblems();
+      const count = state.people.length;
+      const rules = state.rules.length;
+      const rulesText = rules === 1 ? " e a restrição foi respeitada." : ` e as ${rules} restrições foram respeitadas.`;
+
+      if (problems.length === 0) {
+        box.className = "check-result ok";
+        box.replaceChildren(
+          el("strong", {}, "✅ Tudo certo! "),
+          `${count} pessoas: cada uma dá exatamente um presente e recebe exatamente um, ninguém tirou a si mesmo`,
+          rules ? rulesText : ".",
+          el("br"),
+          el("span", { class: "muted" }, "Nenhum par foi mostrado, o sorteio continua surpresa pra você.")
+        );
+      } else {
+        box.className = "check-result bad";
+        box.replaceChildren(
+          el("strong", {}, "⚠️ Achei problemas. Use \"Editar e refazer\" e sorteie de novo:"),
+          el("ul", {}, ...problems.map(p => el("li", {}, p)))
+        );
+      }
+      box.hidden = false;
+    }
+
+    function togglePairs() {
+      const list = $("pairs-list");
+      if (!list.hidden) {
+        hideAdminResults();
+        return;
+      }
+      const ok = confirm("Isso mostra quem tirou quem.\n\nDepois de ver, o sorteio deixa de ser surpresa pra você. Mostrar mesmo?");
+      if (!ok) return;
+
+      list.replaceChildren(...state.people.map(person =>
+        el("li", {}, el("span", {}, el("strong", {}, person.name), " tirou ", el("strong", {}, personName(state.draw.pairs[person.id]))))
+      ));
+      list.hidden = false;
+      $("show-pairs-button").textContent = "🙈 Esconder os pares";
+    }
+
+    function hideAdminResults() {
+      $("check-result").hidden = true;
+      $("pairs-list").hidden = true;
+      $("pairs-list").replaceChildren();
+      $("show-pairs-button").textContent = "👀 Mostrar todos os pares";
+    }
+
+    function renderLinkList() {
+      const list = $("link-list");
+      list.replaceChildren();
+      const canShare = typeof navigator.share === "function";
+
+      for (const person of state.people) {
+        const message = messageFor(person.id);
+        const status = el("span", { class: "status" });
+        const updateStatus = () => {
+          const sent = Boolean(state.draw.sent[person.id]);
+          status.className = sent ? "status sent" : "status";
+          status.textContent = sent ? "✓ enviado" : "aguardando envio";
+        };
+        const markSent = () => {
+          state.draw.sent[person.id] = true;
+          saveState();
+          updateStatus();
+        };
+        updateStatus();
+
+        list.append(el("li", { class: "result-row" },
+          el("div", { class: "who" }, el("strong", {}, person.name), status),
+          el("div", { class: "actions" },
+            el("a", {
+              class: "btn small whatsapp",
+              href: "https://wa.me/?text=" + encodeURIComponent(message),
+              target: "_blank",
+              rel: "noopener noreferrer",
+              onclick: markSent,
+            }, "WhatsApp"),
+            canShare && el("button", {
+              class: "btn small ghost",
+              type: "button",
+              onclick: () => navigator.share({ text: message }).then(markSent).catch(() => {}),
+            }, "Compartilhar"),
+            el("button", {
+              class: "btn small ghost",
+              type: "button",
+              onclick: () => copyText(message).then(markSent),
+            }, "Copiar")
+          )
+        ));
+      }
+    }
+
+    function renderPhoneGrid() {
+      const grid = $("phone-grid");
+      grid.replaceChildren();
+      for (const person of state.people) {
+        const seen = Boolean(state.draw.seen[person.id]);
+        grid.append(el("button", {
+          class: seen ? "phone-person seen" : "phone-person",
+          type: "button",
+          onclick: () => openPhoneReveal(person),
+        },
+          el("span", { class: "avatar" }, [...person.name][0].toUpperCase()),
+          el("strong", {}, person.name),
+          seen && el("small", {}, "✓ já viu")
+        ));
+      }
+    }
+
+    function showTab(name) {
+      for (const tab of document.querySelectorAll(".tab")) {
+        tab.classList.toggle("active", tab.dataset.tab === name);
+      }
+      $("tab-links").hidden = name !== "links";
+      $("tab-phone").hidden = name !== "phone";
+    }
+
+    // ---------- Modal do "passar o celular" ----------
+
+    function openPhoneReveal(person) {
+      const card = $("modal-card");
+      const alreadySeen = Boolean(state.draw.seen[person.id]);
+
+      card.replaceChildren(
+        el("div", { class: "avatar", style: "margin: 0 auto 10px; width: 64px; height: 64px; font-size: 1.8rem;" },
+          [...person.name][0].toUpperCase()),
+        el("h2", {}, `É você, ${person.name}?`),
+        el("p", { class: "muted" },
+          alreadySeen ? "Você já viu o seu resultado, mas pode ver de novo. " : "",
+          "Confira se ninguém está olhando a tela 👀"),
+        el("div", { class: "modal-actions" },
+          el("button", { class: "btn gold", type: "button", onclick: () => showPhoneGift(person) }, "Sou eu, mostrar"),
+          el("button", { class: "btn ghost", type: "button", onclick: closeModal }, "Não sou eu, voltar")
+        )
+      );
+      $("modal").hidden = false;
+    }
+
+    function showPhoneGift(person) {
+      const card = $("modal-card");
+      const doneButton = el("button", { class: "btn ghost", type: "button", onclick: closeModal }, "🙈 Pronto, esconder e passar adiante");
+
+      card.replaceChildren(
+        el("p", { class: "eyebrow" }, `🎄 ${state.eventName || "Amigo Oculto"}`),
+        el("h2", {}, `${person.name}, abra seu presente!`),
+        createGiftReveal({
+          receiver: personName(state.draw.pairs[person.id]),
+          budget: state.budget,
+          when: state.when,
+          code: state.draw.code,
+          onOpen: () => {
+            state.draw.seen[person.id] = true;
+            saveState();
+          },
+        }),
+        el("div", { class: "modal-actions" }, doneButton)
+      );
+    }
+
+    function closeModal() {
+      $("modal").hidden = true;
+      $("modal-card").replaceChildren();
+      if (state.draw) renderPhoneGrid();
+    }
+
+    // =====================================================================
+    // O presente que abre (usado no link e no "passar o celular")
+    // =====================================================================
+
+    function createGiftReveal({ receiver, budget, when, code, onOpen }) {
+      const details = el("div", { class: "detail-chips" },
+        budget && el("span", {}, `💰 ${budget}`),
+        when && el("span", {}, `📅 ${when}`)
+      );
+      const result = el("div", { class: "reveal-result", hidden: true },
+        el("p", { class: "reveal-label" }, "Você tirou"),
+        el("p", { class: "receiver-name" }, receiver),
+        details,
+        el("p", { class: "secret" }, "🤫 Guarde segredo até a troca de presentes!"),
+        code && el("p", { class: "draw-tag" }, `Sorteio #${code}`)
+      );
+      const hint = el("p", { class: "gift-hint" }, "Toque no presente para abrir");
+      const gift = el("button", { class: "gift", type: "button", "aria-label": "Abrir o presente" },
+        el("span", { class: "lid" }, el("span", { class: "bow" }, "🎀")),
+        el("span", { class: "box" })
+      );
+
+      gift.addEventListener("click", () => {
+        if (gift.classList.contains("open")) return;
+        gift.classList.add("open");
+        hint.hidden = true;
+        setTimeout(() => {
+          gift.hidden = true;
+          result.hidden = false;
+          burstConfetti();
+          if (onOpen) onOpen();
+        }, REDUCED_MOTION ? 0 : 650);
+      });
+
+      return el("div", { class: "gift-reveal" }, gift, hint, result);
+    }
+
+    // =====================================================================
+    // Tela de quem recebeu o link
+    // =====================================================================
+
+    function renderReveal() {
+      const view = $("reveal-view");
+      view.replaceChildren();
+
+      let data = null;
+      try {
+        data = decodePayload(location.hash.slice(LINK_PREFIX.length));
+      } catch {
+        data = null;
+      }
+
+      const homeLink = el("div", { class: "center-link" },
+        el("a", { class: "btn ghost small", href: pageBaseUrl() }, "🎁 Organizar o meu próprio sorteio")
+      );
+
+      if (!data || typeof data.g !== "string" || typeof data.r !== "string") {
+        view.append(
+          el("div", { class: "card center" },
+            el("h2", { style: "justify-content:center" }, "Hmm, esse link não abriu 😕"),
+            el("p", { class: "muted" }, "Ele pode ter sido cortado na hora de copiar. Peça para quem organizou mandar de novo.")
+          ),
+          homeLink
+        );
+        return;
+      }
+
+      view.append(
+        el("div", { class: "card center reveal-card", style: "margin-top: 20px" },
+          el("p", { class: "eyebrow" }, `🎄 ${data.e || "Amigo Oculto"}`),
+          el("h1", {}, `Olá, ${data.g}!`),
+          el("p", { class: "muted" }, "Seu amigo oculto está dentro do presente. Antes de abrir, confira se ninguém está espiando 👀"),
+          createGiftReveal({ receiver: data.r, budget: data.b, when: data.w, code: data.c })
+        ),
+        el("p", { class: "footnote" }, `Não é ${data.g}? Feche esta página sem abrir o presente.`),
+        homeLink
+      );
+    }
+
+    // =====================================================================
+    // Efeitos: neve, pisca-pisca e confete
+    // =====================================================================
+
+    function setupLights() {
+      const lights = $("lights");
+      for (let i = 0; i < 48; i++) lights.append(el("li"));
+    }
+
+    function startSnow() {
+      const canvas = $("snow");
+      if (REDUCED_MOTION) {
+        canvas.remove();
+        return;
+      }
+      const ctx = canvas.getContext("2d");
+
+      function newFlake(anywhere) {
+        return {
+          x: Math.random() * innerWidth,
+          y: anywhere ? Math.random() * innerHeight : -10,
+          radius: 1 + Math.random() * 2.5,
+          speed: 0.3 + Math.random() * 0.9,
+          phase: Math.random() * Math.PI * 2,
+        };
+      }
+
+      const flakeCount = Math.round(Math.min(110, innerWidth / 9));
+      const flakes = Array.from({ length: flakeCount }, () => newFlake(true));
+
+      function resize() {
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = innerWidth * ratio;
+        canvas.height = innerHeight * ratio;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
+
+      function tick() {
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+        for (const flake of flakes) {
+          flake.y += flake.speed;
+          flake.phase += 0.01;
+          flake.x += Math.sin(flake.phase) * 0.4;
+          if (flake.y > innerHeight + 5) Object.assign(flake, newFlake(false));
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+
+      addEventListener("resize", resize);
+      resize();
+      tick();
+    }
+
+    function burstConfetti() {
+      if (REDUCED_MOTION) return;
+      const colors = ["#e63946", "#f4c95d", "#80ed99", "#4cc9f0", "#fdf6e9"];
+      const layer = el("div", { class: "confetti", "aria-hidden": "true" });
+      for (let i = 0; i < 110; i++) {
+        const piece = el("span");
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDuration = `${2 + Math.random() * 1.6}s`;
+        piece.style.animationDelay = `${Math.random() * 0.35}s`;
+        piece.style.setProperty("--drift", `${Math.random() * 220 - 110}px`);
+        piece.style.setProperty("--spin", `${Math.random() * 900 - 450}deg`);
+        layer.append(piece);
+      }
+      document.body.append(layer);
+      setTimeout(() => layer.remove(), 4500);
+    }
+
+    // =====================================================================
+    // Eventos e inicialização
+    // =====================================================================
+
+    function bindOrganizerEvents() {
+      for (const [inputId, key] of [["event-name", "eventName"], ["budget", "budget"], ["when", "when"]]) {
+        $(inputId).addEventListener("input", event => {
+          state[key] = event.target.value;
+          saveState();
+          if (key === "eventName") renderGroupSelect();
+        });
+      }
+
+      $("group-select").addEventListener("change", event => openGroup(event.target.value));
+      $("new-group-button").addEventListener("click", createGroup);
+      $("delete-group-button").addEventListener("click", deleteCurrentGroup);
+
+      $("person-form").addEventListener("submit", event => {
+        event.preventDefault();
+        const input = $("person-name");
+        if (!input.value.trim()) return;
+        addPeople(input.value);
+        input.value = "";
+        input.focus();
+      });
+
+      $("rule-form").addEventListener("submit", event => {
+        event.preventDefault();
+        addRule($("rule-from").value, $("rule-to").value, $("rule-both").checked);
+      });
+
+      $("draw-button").addEventListener("click", runDraw);
+      $("check-button").addEventListener("click", showDrawCheck);
+      $("show-pairs-button").addEventListener("click", togglePairs);
+
+      for (const tab of document.querySelectorAll(".tab")) {
+        tab.addEventListener("click", () => showTab(tab.dataset.tab));
+      }
+
+      $("redo-button").addEventListener("click", () => {
+        const ok = confirm(
+          "Isso desfaz o sorteio atual.\n\n" +
+          "Os links que você já mandou vão continuar mostrando o resultado antigo, " +
+          "então depois de sortear de novo mande os links novos para todo mundo. Continuar?"
+        );
+        if (!ok) return;
+        state.draw = null;
+        saveState();
+        showTab("links");
+        renderOrganizer();
+        window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? "auto" : "smooth" });
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !$("modal").hidden) closeModal();
+      });
+    }
+
+    function route() {
+      const isReveal = location.hash.startsWith(LINK_PREFIX);
+      $("organizer-view").hidden = isReveal;
+      $("reveal-view").hidden = !isReveal;
+      if (isReveal) renderReveal();
+      else renderOrganizer();
+    }
+
+    $("file-warning").hidden = location.protocol !== "file:";
+    setupLights();
+    startSnow();
+    bindOrganizerEvents();
+    addEventListener("hashchange", route);
+    route();
+  </script>
+</body>
+</html>
